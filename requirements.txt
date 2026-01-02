@@ -1,0 +1,21 @@
+# Spotify Manager - Dependencies
+# Install with: pip install -r requirements.txt
+
+# Spotify API
+spotipy>=2.23.0
+
+# YouTube Music API
+ytmusicapi>=1.7.0
+
+# HTTP requests
+requests>=2.31.0
+urllib3>=2.0.0
+
+# CLI interface & formatting
+rich>=13.7.0
+
+# Optional: Better encryption (recommended upgrade from XOR)
+# cryptography>=41.0.0
+
+# Optional: System keyring for secure credential storage
+# keyring>=24.0.0

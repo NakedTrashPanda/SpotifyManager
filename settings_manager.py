@@ -1,0 +1,96 @@
+import os
+from rich.console import Console
+from rich.prompt import Prompt
+from rich.table import Table
+from rich import box
+
+from utils import clear_screen
+from config import USER_SETTINGS, DEFAULT_SETTINGS, _save_user_settings_to_file, API_BATCH_SIZE, API_RETRY_COUNT, API_BACKOFF_FACTOR, API_TIMEOUT, STEALTH_DELAY, NORMAL_DELAY, XOR_KEY
+
+console = Console()
+
+# Define configurable settings and their types for validation
+CONFIGURABLE_SETTINGS_META = {
+    "API_BATCH_SIZE": {"display": "API Batch Size", "type": int, "min": 1, "max": 100},
+    "API_RETRY_COUNT": {"display": "API Retry Count", "type": int, "min": 0, "max": 10},
+    "API_BACKOFF_FACTOR": {"display": "API Backoff Factor", "type": float, "min": 0.1, "max": 10.0},
+    "API_TIMEOUT": {"display": "API Timeout (seconds)", "type": int, "min": 5, "max": 60},
+    "STEALTH_DELAY": {"display": "Stealth Mode Delay (seconds)", "type": float, "min": 0.1, "max": 5.0},
+    "NORMAL_DELAY": {"display": "Normal Mode Delay (seconds)", "type": float, "min": 0.1, "max": 5.0},
+    "XOR_KEY": {"display": "XOR Encryption Key", "type": int, "min": 0, "max": 255}, # Simple key, range for byte
+    "CSV_EXPORT_DIR": {"display": "CSV Export Directory", "type": str}
+}
+
+def configuration_manager():
+    """Manages application configuration settings interactively."""
+    while True:
+        clear_screen()
+        console.rule("[bold cyan]CONFIGURATION MANAGER[/bold cyan]")
+
+        console.print("\n[bold white]Current Settings:[/bold white]\n")
+        table = Table(box=box.ROUNDED, show_header=True, header_style="bold magenta")
+        table.add_column("#", style="dim", width=4)
+        table.add_column("Setting", style="bold white")
+        table.add_column("Current Value", style="cyan")
+        table.add_column("Default Value", style="dim green")
+
+        settings_keys = list(CONFIGURABLE_SETTINGS_META.keys())
+        for i, key in enumerate(settings_keys, 1):
+            meta = CONFIGURABLE_SETTINGS_META[key]
+            current_value = USER_SETTINGS.get(key, DEFAULT_SETTINGS[key])
+            default_value = DEFAULT_SETTINGS[key]
+            table.add_row(str(i), meta["display"], str(current_value), str(default_value))
+        
+        console.print(table)
+
+        console.print("\n[bold white]Actions:[/bold white]")
+        console.print("  [1]-to-[{}] Edit a setting".format(len(settings_keys)))
+        console.print("  [0] Back to Main Menu\n")
+
+        choice = Prompt.ask(
+            "[bold white]Choose[/bold white]",
+            choices=["0"] + [str(i) for i in range(1, len(settings_keys) + 1)],
+            default="0"
+        )
+
+        if choice == "0":
+            break
+        
+        try:
+            setting_index = int(choice) - 1
+            selected_key = settings_keys[setting_index]
+            meta = CONFIGURABLE_SETTINGS_META[selected_key]
+            current_value = USER_SETTINGS.get(selected_key, DEFAULT_SETTINGS[selected_key])
+
+            console.print(f"\n[bold white]Editing: {meta['display']}[/bold white]")
+            console.print(f"  [dim]Current value: {current_value}[/dim]")
+            console.print(f"  [dim]Default value: {DEFAULT_SETTINGS[selected_key]}[/dim]")
+
+            new_value_str = Prompt.ask(f"[bold white]Enter new value for {meta['display']}[/bold white]", default=str(current_value))
+            
+            try:
+                new_value = meta["type"](new_value_str)
+                
+                # Type-specific validation
+                if "min" in meta and new_value < meta["min"]:
+                    console.print(f"[red]✗ Value must be at least {meta['min']}[/red]")
+                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    continue
+                if "max" in meta and new_value > meta["max"]:
+                    console.print(f"[red]✗ Value must be at most {meta['max']}[/red]")
+                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    continue
+                
+                USER_SETTINGS[selected_key] = new_value
+                _save_user_settings_to_file(USER_SETTINGS)
+                console.print(f"[green]✓ Setting '{meta['display']}' updated to {new_value}[/green]")
+            except ValueError:
+                console.print(f"[red]✗ Invalid input. Expected a {meta['type'].__name__}.[/red]")
+            except Exception as e:
+                console.print(f"[red]✗ An unexpected error occurred: {e}[/red]")
+            
+            console.input("\n[dim]Press Enter to continue...[/dim]")
+
+        except (ValueError, IndexError):
+            console.print("[red]✗ Invalid choice.[/red]")
+            console.input("\n[dim]Press Enter to continue...[/dim]")
