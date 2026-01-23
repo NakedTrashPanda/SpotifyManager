@@ -15,7 +15,10 @@ urllib3>=2.0.0
 rich>=13.7.0
 
 # Optional: Better encryption (recommended upgrade from XOR)
-# cryptography>=41.0.0
+cryptography>=41.0.0
 
 # Optional: System keyring for secure credential storage
-# keyring>=24.0.0
+keyring>=24.0.0
+
+# File-based backend for keyring on headless systems
+keyrings.alt>=4.2.0

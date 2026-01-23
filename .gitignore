@@ -1,0 +1,13 @@
+browser.json
+*cache*
+logs
+Backup
+*env
+venv
+.venv
+GEMINI.md
+QWEN.md
+*headers*
+headers_auth.json
+
+
