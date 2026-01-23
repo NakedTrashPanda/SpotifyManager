@@ -9,6 +9,7 @@ from rich.console import Group
 from utils import get_account_credentials
 from config import USER_SETTINGS, DEFAULT_SETTINGS, _save_user_settings_to_file, API_BATCH_SIZE, API_RETRY_COUNT, API_BACKOFF_FACTOR, API_TIMEOUT, STEALTH_DELAY, NORMAL_DELAY
 from ui_context import console
+from simple_ui import get_user_input, confirm_action, show_message, show_success, show_warning, show_error
 
 # Define configurable settings and their types for validation
 CONFIGURABLE_SETTINGS_META = {
@@ -75,8 +76,8 @@ def configuration_manager() -> RenderableType:
             console.print(
                 f"  [dim]Default value: {DEFAULT_SETTINGS[selected_key]}[/dim]")
 
-            new_value_str = Prompt.ask(
-                f"[bold white]Enter new value for {meta['display']}[/bold white]", default=str(current_value))
+            new_value_str = get_user_input(
+                f"Enter new value for {meta['display']}", default=str(current_value))
 
             try:
                 if selected_key == "CSV_EXPORT_DIR":
@@ -85,48 +86,39 @@ def configuration_manager() -> RenderableType:
                         try:
                             os.makedirs(new_value, exist_ok=True)
                         except OSError as e:
-                            console.print(
-                                f"[red]✗ Could not create directory: {e}[/red]")
-                            console.input(
-                                "\n[dim]Press Enter to continue...[/dim]")
+                            show_error(f"Could not create directory: {e}")
+                            # Removed duplicate prompt - main menu handles continuation
                             continue
 
                     if not os.access(new_value, os.W_OK):
-                        console.print(
-                            f"[red]✗ Directory is not writable: {new_value}[/red]")
-                        console.input(
-                            "\n[dim]Press Enter to continue...[/dim]")
+                        show_error(f"Directory is not writable: {new_value}")
+                        # Removed duplicate prompt - main menu handles continuation
                         continue
 
                 else:
                     new_value = meta["type"](new_value_str)
 
                 if "min" in meta and new_value < meta["min"]:
-                    console.print(
-                        f"[red]✗ Value must be at least {meta['min']}[/red]")
-                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    show_error(f"Value must be at least {meta['min']}")
+                    # Removed duplicate prompt - main menu handles continuation
                     continue
                 if "max" in meta and new_value > meta["max"]:
-                    console.print(
-                        f"[red]✗ Value must be at most {meta['max']}[/red]")
-                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    show_error(f"Value must be at most {meta['max']}")
+                    # Removed duplicate prompt - main menu handles continuation
                     continue
 
                 USER_SETTINGS[selected_key] = new_value
                 _save_user_settings_to_file(USER_SETTINGS)
-                console.print(
-                    f"[green]✓ Setting '{meta['display']}' updated to {new_value}[/green]")
+                show_success(f"Setting '{meta['display']}' updated to {new_value}")
             except ValueError:
-                console.print(
-                    f"[red]✗ Invalid input. Expected a {meta['type'].__name__}.[/red]")
+                show_error(f"Invalid input. Expected a {meta['type'].__name__}.")
             except Exception as e:
-                console.print(
-                    f"[red]✗ An unexpected error occurred: {e}[/red]")
+                show_error(f"An unexpected error occurred: {e}")
 
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            # Removed duplicate prompt - main menu handles continuation
 
         except (ValueError, IndexError):
-            console.print("[red]✗ Invalid choice.[/red]")
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            show_error("Invalid choice.")
+            # Removed duplicate prompt - main menu handles continuation
 
     return Group(*renderables)

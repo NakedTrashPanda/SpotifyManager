@@ -23,6 +23,7 @@ from utils import get_account_credentials, clear_screen
 from auth import create_spotipy_client
 from config import LOG_DIR
 from ui_context import console
+from simple_ui import get_user_input, confirm_action, show_message, show_success, show_warning, show_error
 log = logging.getLogger(__name__)
 
 # YouTube Music API will be imported when available
@@ -51,7 +52,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
             "\n[yellow]Install with:[/yellow]"))
         renderables.append(Text.from_markup("  pip install ytmusicapi"))
         console.print(Group(*renderables))
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return None
 
     console.rule("[bold cyan]YOUTUBE MUSIC SETUP[/bold cyan]")
@@ -129,7 +130,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                     console.print(
                         "  • Check if the file was created in the directory above")
                     console.print("  • Try running the command again")
-                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    # Removed duplicate prompt - main menu handles continuation
                     return None
 
                 try:
@@ -145,12 +146,12 @@ def setup_youtube_music() -> Optional[YTMusic]:
                     console.print("  • Headers may be incomplete or incorrect")
                     console.print("  • Cookie may have expired")
                     console.print("  • Try copying headers again")
-                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    # Removed duplicate prompt - main menu handles continuation
                     return None
             else:
                 console.print(
                     "\n[bold white]Please run 'ytmusicapi browser' first or consider other options![/bold white]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
         elif choice == "2":
@@ -193,7 +194,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                 console.print(
                     "\n[yellow]After running 'ytmusicapi oauth', come back and select option [3][/yellow]")
 
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            # Removed duplicate prompt - main menu handles continuation
             return None
 
         elif choice == "3":
@@ -209,7 +210,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                 console.print(
                     "  2. Run: [bold green]ytmusicapi oauth[/bold green]")
                 console.print("  3. Make sure oauth.json is in this directory")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
             try:
@@ -218,7 +219,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                 return ytmusic
             except Exception as e:
                 console.print(f"[red]✗ Failed to authenticate: {e}[/red]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
         elif choice == "4":
@@ -244,7 +245,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                     "  1. Run: [bold green]ytmusicapi browser[/bold green]")
                 console.print("  2. Follow the prompts to copy headers")
                 console.print("  3. File will be created automatically")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
             try:
@@ -267,7 +268,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                         "  3. Paste the cookie and x-goog-authuser headers")
                     console.print("  4. Try again")
 
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
         elif choice == "5":
@@ -293,7 +294,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                 console.print(
                     "[dim]  Cookie: SID=...; HSID=...; __Secure-3PAPISID=...[/dim]")
                 console.print("[dim]  X-Goog-AuthUser: 0[/dim]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
             try:
@@ -302,7 +303,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
 
                 if not raw_headers_from_file.strip():
                     console.print(f"[red]✗ '{headers_file}' is empty.[/red]")
-                    console.input("\n[dim]Press Enter to continue...[/dim]")
+                    # Removed duplicate prompt - main menu handles continuation
                     return None
 
                 headers_dict = parse_raw_headers(raw_headers_from_file)
@@ -323,7 +324,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
                     f"\n[red]✗ Failed to read or authenticate with '{headers_file}': {e}[/red]")
                 console.print(
                     "[yellow]Please ensure the 'headers.txt' file contains valid HTTP headers.[/yellow]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
         elif choice == "6":
@@ -345,7 +346,7 @@ def setup_youtube_music() -> Optional[YTMusic]:
             if not raw_headers_input.strip():
                 console.print(
                     "[yellow]No headers provided. Returning to menu.[/yellow]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
             try:
@@ -366,13 +367,13 @@ def setup_youtube_music() -> Optional[YTMusic]:
                     f"\n[red]✗ Failed to parse or authenticate with provided headers: {e}[/red]")
                 console.print(
                     "[yellow]Please ensure the headers are copied correctly, including all lines.[/yellow]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+                # Removed duplicate prompt - main menu handles continuation
                 return None
 
     except Exception as e:
         console.print(f"[red]✗ Authentication failed: {e}[/red]")
         log.error(f"YouTube Music authentication failed: {e}")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return None
 
 
@@ -1063,8 +1064,8 @@ def youtube_transfer_menu():
             "  [bold cyan][3][/bold cyan] Transfer ALL (Liked Songs + All Playlists)")
         console.print("  [bold cyan][0][/bold cyan] Back to Main Menu\n")
 
-        choice = Prompt.ask(
-            "[bold white]Choose[/bold white]",
+        choice = get_user_input(
+            "Choose",
             choices=["0", "1", "2", "3"],
             default="0"
         )
@@ -1073,11 +1074,8 @@ def youtube_transfer_menu():
             break
         elif choice == "1":
             console.print(transfer_liked_songs())
-            console.input("\n[dim]Press Enter to continue...[/dim]")
         elif choice == "2":
             console.print(transfer_playlist())
-            console.input("\n[dim]Press Enter to continue...[/dim]")
         elif choice == "3":
             console.print(transfer_all())
-            console.input("\n[dim]Press Enter to continue...[/dim]")
     return Text.from_markup("[yellow]✗ Cancelled[/yellow]")

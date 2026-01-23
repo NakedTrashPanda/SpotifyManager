@@ -21,6 +21,7 @@ from auth import create_spotipy_client, clear_client_cache
 from utils import get_account_credentials, clear_screen, clear_cache_files
 from config import *
 from ui_context import console
+from simple_ui import get_user_input, confirm_action, show_message, show_success, show_warning, show_error
 
 # Logging setup
 LOG_FILE = os.path.join(LOG_DIR, f"manager_{datetime.now():%Y%m%d_%H%M%S}.log")
@@ -105,28 +106,26 @@ def copy_liked_songs():
     dst_sp = create_spotipy_client(dst_cid, dst_csec, dst_uri, dst_cache)
 
     # Get playlist name
-    playlist_name = Prompt.ask(
-        f"\n[bold white]Playlist name[/bold white]",
+    playlist_name = get_user_input(
+        "Playlist name",
         default="Liked Songs [COPY]"
     )
 
     # Configure stealth mode
-    stealth_mode = Confirm.ask(
-        "[bold white]Enable stealth mode?[/bold white] [dim](slower but safer)[/dim]",
-        default=False
+    stealth_mode = confirm_action(
+        "Enable stealth mode? (slower but safer)"
     )
     delay = STEALTH_DELAY if stealth_mode else NORMAL_DELAY
 
     # Configure reverse order
-    reverse_order = Confirm.ask(
-        "[bold white]Reverse addition order?[/bold white] [dim](keeps 1:1 match when sorting by 'Recently Added' ascending)[/dim]",
-        default=True
+    reverse_order = confirm_action(
+        "Reverse addition order? (keeps 1:1 match when sorting by 'Recently Added' ascending)"
     )
 
     # Confirm operation
-    if not Confirm.ask(f"\n[bold yellow]Copy all liked songs to '{playlist_name}' on DEST?[/bold yellow]"):
-        console.print("[yellow]✗ Cancelled[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+    if not confirm_action(f"Copy all liked songs to '{playlist_name}' on DEST?"):
+        show_warning("Cancelled")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     # Fetch liked songs count
@@ -136,7 +135,7 @@ def copy_liked_songs():
     if total_tracks == 0:
         console.print(
             "[yellow]No liked songs found on SOURCE account[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(f"[green]✓ Found {total_tracks:,} liked songs[/green]")
@@ -169,7 +168,7 @@ def copy_liked_songs():
 
     if not track_uris:
         console.print("[red]✗ No valid tracks to copy[/red]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(f"[green]✓ Ready to copy {len(track_uris):,} tracks[/green]")
@@ -199,9 +198,9 @@ def copy_liked_songs():
             console.print(
                 f"[yellow]⚠ Playlist '{playlist_name}' already exists[/yellow]")
 
-            if not Confirm.ask("[bold white]Add songs to existing playlist?[/bold white]"):
-                console.print("[yellow]✗ Cancelled[/yellow]")
-                console.input("\n[dim]Press Enter to continue...[/dim]")
+            if not confirm_action("Add songs to existing playlist?", yes_option="y", no_option="n"):
+                show_warning("Cancelled")
+                # Removed duplicate prompt - main menu handles continuation
                 return
             break
 
@@ -253,7 +252,7 @@ def copy_liked_songs():
         console.print(
             f"[yellow]⚠ {len(failed_tracks)} tracks failed to copy[/yellow]")
 
-        if Confirm.ask("[bold white]Retry failed tracks?[/bold white]"):
+        if confirm_action("Retry failed tracks?", yes_option="y", no_option="n"):
             console.print(
                 "\n[bold white]Retrying failed tracks...[/bold white]")
             retry_count = 0
@@ -267,19 +266,16 @@ def copy_liked_songs():
                 except Exception as e:
                     log.error(f"Retry failed for {uri}: {e}")
 
-            console.print(
-                f"[green]✓ Successfully retried {retry_count} tracks[/green]")
+            show_success(f"Successfully retried {retry_count} tracks")
             successful += retry_count
 
-    console.print(
-        f"\n[bold green]✓ SUCCESS: {successful:,}/{len(tracks_to_add):,} tracks copied![/bold green]")
+    show_success(f"SUCCESS: {successful:,}/{len(tracks_to_add):,} tracks copied!")
     console.print(f"[dim]Playlist: {playlist_name}[/dim]")
 
     if failed_tracks:
-        console.print(
-            f"[yellow]⚠ {len(failed_tracks)} tracks still failed[/yellow]")
+        show_warning(f"{len(failed_tracks)} tracks still failed")
 
-    console.input("\n[dim]Press Enter to continue...[/dim]")
+    # Removed duplicate prompt - main menu handles continuation
 
 # Playlist helper functions
 
@@ -345,8 +341,8 @@ def select_playlist(playlists: List[Dict]) -> Optional[Dict]:
     """Prompt user to select a playlist by number"""
     while True:
         try:
-            choice = Prompt.ask(
-                "[bold white]Enter playlist # (0 to go back)[/bold white]",
+            choice = get_user_input(
+                f"Enter playlist # (0 to go back)",
                 default="0"
             )
 
@@ -358,11 +354,9 @@ def select_playlist(playlists: List[Dict]) -> Optional[Dict]:
             if 0 <= idx < len(playlists):
                 return playlists[idx]
             else:
-                console.print(
-                    f"[red]✗ Invalid number. Enter 1-{len(playlists)}[/red]")
-
+                show_error("Playlist number out of range")
         except ValueError:
-            console.print("[red]✗ Please enter a valid number[/red]")
+            show_error("Please enter a valid number")
 
 # Playlist management functionality
 
@@ -378,8 +372,8 @@ def playlist_manager():
     console.print("  [2] DEST")
     console.print("  [0] Back to main menu\n")
 
-    account_choice = Prompt.ask(
-        "[bold white]Choose[/bold white]",
+    account_choice = get_user_input(
+        "Choose",
         choices=["0", "1", "2"],
         default="1"
     )
@@ -400,7 +394,7 @@ def playlist_manager():
 
     if not playlists:
         console.print("[yellow]No playlists found[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(f"[green]✓ Loaded {len(playlists)} playlists[/green]")
@@ -417,8 +411,8 @@ def playlist_manager():
         console.print("  [4] Export to CSV")
         console.print("  [0] Back\n")
 
-        choice = Prompt.ask(
-            "[bold white]Choose[/bold white]",
+        choice = get_user_input(
+            "Choose",
             choices=["0", "1", "2", "3", "4"],
             default="0"
         )
@@ -429,8 +423,7 @@ def playlist_manager():
         if choice == "3":
             console.print("\n[bold white]Refreshing...[/bold white]")
             playlists = get_all_playlists(sp)
-            console.print(
-                f"[green]✓ Refreshed {len(playlists)} playlists[/green]")
+            show_success(f"Refreshed {len(playlists)} playlists")
             time.sleep(1)
             continue
 
@@ -478,8 +471,8 @@ def _edit_playlist_menu(sp, playlist: Dict):
         console.print("  [3] Toggle public/private")
         console.print("  [0] Back to playlist list\n")
 
-        choice = Prompt.ask(
-            "[bold white]Choose[/bold white]",
+        choice = get_user_input(
+            "Choose",
             choices=["0", "1", "2", "3"],
             default="0"
         )
@@ -494,40 +487,39 @@ def _edit_playlist_menu(sp, playlist: Dict):
         elif choice == "3":
             _toggle_visibility(sp, playlist)
 
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
 
 
 def _rename_playlist(sp, playlist: Dict):
     """Rename a playlist"""
-    new_name = Prompt.ask(
-        "[bold white]New name[/bold white]",
+    new_name = get_user_input(
+        "New name",
         default=playlist["name"]
     )
 
     if new_name == playlist["name"]:
-        console.print("[yellow]✗ Name unchanged[/yellow]")
+        show_warning("Name unchanged")
         return
 
     if not (1 <= len(new_name) <= 100):
-        console.print("[red]✗ Name must be 1-100 characters[/red]")
+        show_error("Name must be 1-100 characters")
         return
 
     try:
         sp.playlist_change_details(playlist["id"], name=new_name)
         playlist["name"] = new_name
-        console.print("[green]✓ Playlist renamed![/green]")
+        show_success("Playlist renamed!")
     except Exception as e:
-        console.print(f"[red]✗ Failed to rename: {e}[/red]")
+        show_error(f"Failed to rename: {e}")
         log.error(f"Failed to rename playlist {playlist['id']}: {e}")
 
 
 def _change_cover_image(sp, playlist: Dict):
     """Change playlist cover image"""
-    image_url = Prompt.ask(
-        "[bold white]Image URL (JPEG, max 256KB)[/bold white]")
+    image_url = get_user_input("Image URL (JPEG, max 256KB)")
 
     if not image_url:
-        console.print("[yellow]✗ No URL provided[/yellow]")
+        show_warning("No URL provided")
         return
 
     try:
@@ -537,15 +529,15 @@ def _change_cover_image(sp, playlist: Dict):
         img_data = response.content
 
         if len(img_data) > 256 * 1024:
-            console.print("[red]✗ Image too large (max 256KB)[/red]")
+            show_error("Image too large (max 256KB)")
             return
 
         b64_image = base64.b64encode(img_data).decode("utf-8")
         sp.playlist_upload_cover_image(playlist["id"], b64_image)
-        console.print("[green]✓ Cover image updated![/green]")
+        show_success("Cover image updated!")
 
     except Exception as e:
-        console.print(f"[red]✗ Failed to update image: {e}[/red]")
+        show_error(f"Failed to update image: {e}")
         log.error(
             f"Failed to update cover image for playlist {playlist['id']}: {e}")
 
@@ -556,49 +548,46 @@ def _toggle_visibility(sp, playlist: Dict):
     new_state = not playlist["public"]
     new_state_str = "public" if new_state else "private"
 
-    if Confirm.ask(f"[bold white]Change from {current_state} to {new_state_str}?[/bold white]"):
+    if confirm_action(f"Change from {current_state} to {new_state_str}?"):
         try:
             sp.playlist_change_details(playlist["id"], public=new_state)
             playlist["public"] = new_state
-            console.print(f"[green]✓ Playlist is now {new_state_str}![/green]")
+            show_success(f"Playlist is now {new_state_str}!")
         except Exception as e:
-            console.print(f"[red]✗ Failed to change visibility: {e}[/red]")
+            show_error(f"Failed to change visibility: {e}")
             log.error(
                 f"Failed to change visibility for playlist {playlist['id']}: {e}")
     else:
-        console.print("[yellow]✗ Cancelled[/yellow]")
+        show_warning("Cancelled")
 
 
 def _delete_playlist(sp, playlist: Dict) -> bool:
     """Delete a playlist - returns True if deleted"""
     clear_screen()
-    console.print(f"[bold red]⚠ DELETE PLAYLIST[/bold red]\n")
+    show_warning("DELETE PLAYLIST")
 
     console.print(f"[bold white]Name:[/bold white] {playlist['name']}")
     console.print(f"[bold white]Tracks:[/bold white] {playlist['tracks']}")
     console.print(f"[bold white]Owner:[/bold white] {playlist['owner']}\n")
 
-    console.print("[yellow]⚠ This action cannot be undone![/yellow]\n")
+    show_warning("This action cannot be undone!")
 
-    confirm_text = Prompt.ask(
-        f"[bold red]Type the playlist name to confirm deletion[/bold red]"
-    )
+    confirm_text = get_user_input(f"Type the playlist name '{playlist['name']}' to confirm deletion")
 
     if confirm_text == playlist["name"]:
         try:
             sp.current_user_unfollow_playlist(playlist["id"])
-            console.print("[green]✓ Playlist deleted successfully![/green]")
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            show_success("Playlist deleted successfully!")
+            # Removed duplicate prompt - main menu handles continuation
             return True
         except Exception as e:
-            console.print(f"[red]✗ Failed to delete: {e}[/red]")
+            show_error(f"Failed to delete: {e}")
             log.error(f"Failed to delete playlist {playlist['id']}: {e}")
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            # Removed duplicate prompt - main menu handles continuation
             return False
     else:
-        console.print(
-            "[yellow]✗ Name did not match. Deletion cancelled.[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        show_warning("Name did not match. Deletion cancelled.")
+        # Removed duplicate prompt - main menu handles continuation
         return False
 
 # Compare liked songs to playlist functionality
@@ -625,7 +614,7 @@ def compare_liked_to_playlist():
     if total_tracks == 0:
         console.print(
             "[yellow]No liked songs found on SOURCE account[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     source_uris = set()
@@ -651,7 +640,7 @@ def compare_liked_to_playlist():
 
     if not playlists:
         console.print("[yellow]No playlists found on DEST account[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(f"[green]✓ Found {len(playlists)} playlists[/green]\n")
@@ -660,7 +649,7 @@ def compare_liked_to_playlist():
     playlist = select_playlist(playlists)
     if not playlist:
         console.print("[yellow]✗ Cancelled[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     # Fetch playlist tracks
@@ -771,7 +760,7 @@ def compare_liked_to_playlist():
             "  [2] View extra tracks (in playlist but not in liked songs)")
         console.print("  [0] Back to main menu\n")
 
-        choice = Prompt.ask("[bold white]Choose[/bold white]",
+        choice = get_user_input("Choose",
                             choices=["0", "1", "2"], default="0")
 
         if choice == "1" and only_in_source:
@@ -800,7 +789,7 @@ def compare_liked_to_playlist():
                 console.print(
                     f"\n[dim]... and {len(only_in_playlist) - 20} more[/dim]")
 
-    console.input("\n[dim]Press Enter to continue...[/dim]")
+    # Removed duplicate prompt - main menu handles continuation
 
 # Export playlist to CSV functionality
 
@@ -866,7 +855,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_items: int, fetch_batch
     """
 
     console.print(
-        "\n[bold white]Select fields to export (enter # to toggle, 'a'/'n' for all/none, 'c' for clear, 'q' to confirm):[/bold white]")
+        "\n[bold white]Select fields to export (enter # to toggle, 'a'/'n' for all/none, 'Y' to confirm):[/bold white]")
 
     available_field_names = list(AVAILABLE_CSV_FIELDS.keys())
 
@@ -889,10 +878,10 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_items: int, fetch_batch
             console.print(f"  {status} [cyan]{i}.[/cyan] {field_name}")
 
         console.print(
-            "\n[bold white]Enter # to toggle | 'a' All | 'n' None | 'd' Default | 'c' Clear Screen | 'q' Confirm[/bold white]")
+            "\n[bold white]Enter # to toggle | 'a' All | 'n' None | 'd' Default | 'Y' Confirm[/bold white]")
         action = Prompt.ask("[bold white]Action[/bold white]").strip().lower()
 
-        if action == 'q':
+        if action == 'y':
             break
         elif action == 'a':
             selected_fields_set = set(available_field_names)
@@ -901,9 +890,6 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_items: int, fetch_batch
         elif action == 'd':
             selected_fields_set = set(
                 key for key in default_selected if key in available_field_names)
-        elif action == 'c':
-            continue  # Clear screen and redraw options
-        else:
             try:
                 field_num = int(action)
                 if 0 < field_num <= len(available_field_names):
@@ -917,7 +903,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_items: int, fetch_batch
                         "[red]✗ Invalid number. Please enter a valid option number.[/red]")
             except ValueError:
                 console.print(
-                    "[red]✗ Invalid input. Please enter a number or a command (a, n, d, c, q).[/red]")
+                    "[red]✗ Invalid input. Please enter a number or a command (a, n, d, y).[/red]")
 
         # Small delay for visual feedback before clearing screen
         time.sleep(0.5)
@@ -928,7 +914,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_items: int, fetch_batch
     if not selected_field_names:
         console.print(
             "[yellow]✗ No fields selected for export. Aborting.[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(
@@ -971,7 +957,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
     """
 
     console.print(
-        "\n[bold white]Select fields to export (enter # to toggle, 'a'/'n' for all/none, 'c' for clear, 'q' to confirm):[/bold white]")
+        "\n[bold white]Select fields to export (enter # to toggle, 'a'/'n' for all/none, 'Y' to confirm):[/bold white]")
 
     available_field_names = list(AVAILABLE_CSV_FIELDS.keys())
 
@@ -994,10 +980,10 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
             console.print(f"  {status} [cyan]{i}.[/cyan] {field_name}")
 
         console.print(
-            "\n[bold white]Enter # to toggle | 'a' All | 'n' None | 'd' Default | 'c' Clear Screen | 'q' Confirm[/bold white]")
+            "\n[bold white]Enter # to toggle | 'a' All | 'n' None | 'd' Default | 'Y' Confirm[/bold white]")
         action = Prompt.ask("[bold white]Action[/bold white]").strip().lower()
 
-        if action == 'q':
+        if action == 'y':
             break
         elif action == 'a':
             selected_fields_set = set(available_field_names)
@@ -1006,8 +992,6 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
         elif action == 'd':
             selected_fields_set = set(
                 key for key in default_selected if key in available_field_names)
-        elif action == 'c':
-            continue  # Clear screen and redraw options
         else:
             try:
                 field_num = int(action)
@@ -1022,7 +1006,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
                         "[red]✗ Invalid number. Please enter a valid option number.[/red]")
             except ValueError:
                 console.print(
-                    "[red]✗ Invalid input. Please enter a number or a command (a, n, d, c, q).[/red]")
+                    "[red]✗ Invalid input. Please enter a number or a command (a, n, d, y).[/red]")
 
         # Small delay for visual feedback before clearing screen
         time.sleep(0.5)
@@ -1033,7 +1017,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
     if not selected_field_names:
         console.print(
             "[yellow]✗ No fields selected for export. Aborting.[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(
@@ -1046,7 +1030,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
 
     if total_tracks == 0:
         console.print(f"[yellow]{item_name} has no tracks to export.[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     with Progress(
@@ -1097,7 +1081,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
     if not tracks_data_for_export:
         console.print(
             f"[yellow]No valid tracks found or fetched for '{item_name}' to export.[/yellow]")
-        console.input("\n[dim]Press Enter to continue...[/dim]")
+        # Removed duplicate prompt - main menu handles continuation
         return
 
     console.print(
@@ -1130,7 +1114,7 @@ def _export_tracks_to_csv_core(sp, item_name: str, total_tracks: int, fetch_batc
         log.error(f"Error writing CSV file {file_path}: {e}")
         console.print(f"[red]✗ Failed to write CSV file: {e}[/red]")
 
-    console.input("\n[dim]Press Enter to continue...[/dim]")
+    # Removed duplicate prompt - main menu handles continuation
 
 # Export manager functionality
 
@@ -1160,8 +1144,8 @@ def export_manager():
     console.print("  [2] DEST")
     console.print("  [0] Back\n")
 
-    account_choice = Prompt.ask(
-        "[bold white]Choose[/bold white]",
+    account_choice = get_user_input(
+        "Choose",
         choices=["0", "1", "2"],
         default="1"
     )
@@ -1184,7 +1168,7 @@ def export_manager():
 
         if not playlists:
             console.print("[yellow]No playlists found[/yellow]")
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            # Removed duplicate prompt - main menu handles continuation
             return
 
         console.print(f"[green]✓ Loaded {len(playlists)} playlists[/green]\n")
@@ -1194,7 +1178,7 @@ def export_manager():
         playlist = select_playlist(playlists)
         if not playlist:
             console.print("[yellow]✗ Cancelled[/yellow]")
-            console.input("\n[dim]Press Enter to continue...[/dim]")
+            # Removed duplicate prompt - main menu handles continuation
             return
 
         _export_playlist_to_csv(sp, playlist)
@@ -1225,7 +1209,6 @@ def cache_manager():
             size = os.path.getsize(filepath)
             size_str = f"{size:,} bytes"
             status = "[green]✓ Exists[/green]"
-        else:
             size_str = "-"
             status = "[dim]✗ Not found[/dim]"
 
@@ -1233,14 +1216,14 @@ def cache_manager():
 
     console.print(table)
 
-    # === CACHE OPTIONS ===
+    # Cache options
     console.print("\n[bold white]Actions:[/bold white]")
     console.print("  [1] Clear in-memory client cache")
     console.print("  [2] Clear all cache files (requires re-auth)")
     console.print("  [0] Back to main menu\n")
 
-    choice = Prompt.ask(
-        "[bold white]Choose[/bold white]",
+    choice = get_user_input(
+        "Choose",
         choices=["0", "1", "2"],
         default="0"
     )
@@ -1250,14 +1233,13 @@ def cache_manager():
 
     if choice == "1":
         clear_client_cache()
-        console.print("[green]✓ In-memory client cache cleared[/green]")
+        show_success("In-memory client cache cleared")
 
     elif choice == "2":
-        if Confirm.ask("\n[bold red]⚠ Clear ALL cache files? You will need to re-authenticate.[/bold red]"):
+        if confirm_action("Clear ALL cache files? You will need to re-authenticate.", yes_option="y", no_option="n"):
             removed = clear_cache_files()
             clear_client_cache()
-            console.print(f"\n[green]✓ Cleared {removed} cache files[/green]")
-        else:
-            console.print("[yellow]✗ Cancelled[/yellow]")
+            show_success(f"Cleared {removed} cache files")
+            show_warning("Cancelled")
 
-    console.input("\n[dim]Press Enter to continue...[/dim]")
+    # Removed duplicate prompt - main menu handles continuation

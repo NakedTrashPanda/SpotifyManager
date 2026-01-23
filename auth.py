@@ -5,6 +5,7 @@ from typing import Optional
 
 from config import SPOTIFY_SCOPE
 from ui_context import console
+from simple_ui import get_user_input, confirm_action, show_message, show_success, show_warning, show_error
 
 # Cache for Spotify clients to avoid re-authentication
 _client_cache = {}
@@ -88,12 +89,12 @@ def _perform_oauth_flow(auth_manager: SpotifyOAuth, cache_key: str) -> Spotify:
     max_attempts = 3
     for attempt in range(1, max_attempts + 1):
         try:
-            redirect_response = console.input(
-                f"  [bold white]Paste redirect URL (attempt {attempt}/{max_attempts}):[/bold white] "
+            redirect_response = get_user_input(
+                f"Paste redirect URL (attempt {attempt}/{max_attempts})"
             ).strip()
 
             if not redirect_response:
-                console.print("  [red]✗ Empty input[/red]")
+                show_error("Empty input")
                 continue
 
             # Extract code from URL
@@ -102,20 +103,19 @@ def _perform_oauth_flow(auth_manager: SpotifyOAuth, cache_key: str) -> Spotify:
             # Exchange code for token
             auth_manager.get_access_token(code, as_dict=False)
 
-            console.print("  [green]✓ Authentication successful![/green]")
+            show_success("Authentication successful!")
 
             client = Spotify(auth_manager=auth_manager)
             _client_cache[cache_key] = client
             return client
 
         except Exception as e:
-            console.print(f"  [red]✗ Authentication failed: {e}[/red]")
+            show_error(f"Authentication failed: {e}")
 
             if attempt < max_attempts:
-                console.print(
-                    f"  [yellow]Retrying... ({max_attempts - attempt} attempts left)[/yellow]\n")
+                show_warning(f"Retrying... ({max_attempts - attempt} attempts left)")
             else:
-                console.print("  [red]Max attempts reached. Exiting...[/red]")
+                show_error("Max attempts reached. Exiting...")
                 raise RuntimeError(
                     "Authentication failed after multiple attempts")
 

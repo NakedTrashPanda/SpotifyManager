@@ -12,7 +12,7 @@ from rich.text import Text
 from manager import copy_liked_songs, playlist_manager, cache_manager, compare_liked_to_playlist, export_manager
 from youtube_transfer import youtube_transfer_menu
 from settings_manager import configuration_manager
-from ui import AppLayout, create_menu_panel, create_content_panel
+from simple_ui import display_menu, get_user_input, confirm_action, show_message, show_success, show_warning, show_error, display_footer
 from ui_context import console
 
 MENU_OPTIONS = {
@@ -43,31 +43,29 @@ def _dispatch_menu_choice(choice: str):
         try:
             menu_funcs[choice]()
         except KeyboardInterrupt:
-            console.print("[yellow]⚠ Operation cancelled by user.[/yellow]")
+            show_warning("Operation cancelled by user.")
         except Exception as e:
-            console.print(f"[red]✗ Error: {e}[/red]")
+            show_error(f"Error: {e}")
         finally:
-            console.input(
-                "\n[dim]Press Enter to return to the menu...[/dim]")
+            get_user_input("Press Enter to return to the menu...")
 
 
 def show_menu():
-    """Main menu loop using the new layout."""
-    layout_manager = AppLayout()
-    layout = layout_manager.get_layout()
-
+    """Main menu loop using the simple UI."""
     while True:
-        layout_manager.render_header()
-        layout_manager.render_footer()
-        layout_manager.render_sidebar(create_menu_panel(MENU_OPTIONS))
-        layout_manager.render_body(Text(
-            "Welcome to Spotify Manager!\nSelect an option from the menu.", justify="center"))
+        console.clear()  # Clear screen before printing menu
 
-        console.print(layout)
+        # Display the menu
+        display_menu(MENU_OPTIONS)
 
-        choice = Prompt.ask(
-            "\n[bold white]Select option[/bold white]",
-            choices=MENU_OPTIONS.keys(),
+        # Show welcome message
+        console.print("Welcome to Spotify Manager!")
+        console.print("Select an option from the menu above.\n")
+
+        # Get user choice - default to 0 (Exit)
+        choice = get_user_input(
+            "Select option",
+            choices=list(MENU_OPTIONS.keys()),
             default="0"
         )
 
@@ -76,8 +74,8 @@ def show_menu():
 
         _dispatch_menu_choice(choice)
 
-    console.print(
-        "\n[bold green]👋 Thanks for using Spotify Manager![/bold green]")
+    show_success("Thanks for using Spotify Manager!")
+    display_footer()
     sys.exit(0)
 
 

@@ -31,6 +31,7 @@ from config import (
     REDIRECT_URI
 )
 from ui_context import console
+from simple_ui import get_user_input, confirm_action, show_message, show_success, show_warning, show_error
 
 # Service name for keyring
 KEYRING_SERVICE_NAME = "SpotifyManager"
@@ -135,19 +136,16 @@ def get_account_credentials(account: str) -> tuple:
         return client_id, client_secret, REDIRECT_URI, cache_path
 
     # Prompt for new credentials
-    console.print(f"[bold cyan]Enter {account} CREDENTIALS[/bold cyan]")
+    show_message(f"Enter {account} CREDENTIALS", title="Credentials")
 
     while True:
-        client_id = Prompt.ask(
-            f"[bold white]  {account} Client ID[/bold white]").strip()
-        client_secret = Prompt.ask(
-            f"[bold white]  {account} Client Secret[/bold white]").strip()
+        client_id = get_user_input(f"  {account} Client ID").strip()
+        client_secret = get_user_input(f"  {account} Client Secret").strip()
 
         if validate_client_id(client_id) and validate_client_secret(client_secret):
             break
 
-        console.print(
-            "[red]  ✗ Invalid credentials (must be 32 hex characters)[/red]")
+        show_error("Invalid credentials (must be 32 hex characters)")
 
     # Save credentials
     creds[key_id] = client_id
