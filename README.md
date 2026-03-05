@@ -5,6 +5,18 @@
 
 A Python-based Command Line Interface (CLI) for managing your Spotify library and transferring music to YouTube Music.
 
+## 2026 API Changes
+Spotify has unfortunately completely changed how we access the API, essentially killing the project and projects alike.
+
+### What changes? 
+Free accounts have absolutely no access to the official APIs now.
+
+My idea to continue the project for free users is to add the option to use the transfer options based on local CSV files which can be obtained for free through websites like [Skiley](skiley.net) or [TuneMyMusic](tunemymusic.com) for example. 
+
+Premium accounts will of course still be able to use the script. However, they changed and removed some APIs regarding rates and batch requests. I made sure to respect the rate limits and batch requests with the original script, but unfortunately I do not have a premium account to be able to test how the script will work with the changes. 
+
+So until I can get premium or help in some way, and until I can finally get back to my PC, the project will be stagnant. 
+
 ## Overview
 
 Spotify Manager is a powerful tool for users who want more control over their Spotify music library. It provides a user-friendly CLI to perform various tasks, from copying liked songs between accounts to detailed playlist management and exporting your data. It also includes a feature to transfer your Spotify library to YouTube Music.
